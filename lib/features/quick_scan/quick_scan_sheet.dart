@@ -143,7 +143,7 @@ class _QuickScanSheetState extends ConsumerState<QuickScanSheet> {
           Icon(
             Icons.calculate_outlined,
             size: 48,
-            color: p.muted.withOpacity(0.5),
+            color: p.muted.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 12),
           Text(
@@ -598,7 +598,7 @@ class _HeaderButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: Material(
-          color: background.withOpacity(onPressed == null ? 0.4 : 1),
+          color: background.withValues(alpha: onPressed == null ? 0.4 : 1),
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
