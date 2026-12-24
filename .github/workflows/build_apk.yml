@@ -21,7 +21,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -29,8 +29,6 @@ jobs:
         run: flutter pub get
 
       - name: Format code
-        # Fails the build when committed code isn't formatted, instead of
-        # silently reformatting in CI (the reformatted files would be lost).
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
@@ -39,19 +37,52 @@ jobs:
       - name: Test
         run: flutter test
 
-      - name: Generate Android scaffolding
-        run: flutter create . --platforms=android --project-name calcone
-
-      - name: Set Android launcher label
-        # flutter create derives the label from --project-name ("calcone");
-        # the app must install as "Calcone".
+      - name: Require signing secrets
+        env:
+          CALCONE_KEYSTORE_BASE64: ${{ secrets.CALCONE_KEYSTORE_BASE64 }}
+          CALCONE_KEYSTORE_PASSWORD: ${{ secrets.CALCONE_KEYSTORE_PASSWORD }}
+          CALCONE_KEY_ALIAS: ${{ secrets.CALCONE_KEY_ALIAS }}
+          CALCONE_KEY_PASSWORD: ${{ secrets.CALCONE_KEY_PASSWORD }}
         run: |
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i 's/android:label="calcone"/android:label="Calcone"/' "$MANIFEST"
-          grep -o 'android:label="[^"]*"' "$MANIFEST" | head -1
+          missing=0
+          for name in CALCONE_KEYSTORE_BASE64 CALCONE_KEYSTORE_PASSWORD CALCONE_KEY_ALIAS CALCONE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Refusing to build a release without the upload signing key."
+            exit 1
+          fi
 
-      - name: Build release APK
+      - name: Write signing files
+        env:
+          CALCONE_KEYSTORE_BASE64: ${{ secrets.CALCONE_KEYSTORE_BASE64 }}
+          CALCONE_KEYSTORE_PASSWORD: ${{ secrets.CALCONE_KEYSTORE_PASSWORD }}
+          CALCONE_KEY_ALIAS: ${{ secrets.CALCONE_KEY_ALIAS }}
+          CALCONE_KEY_PASSWORD: ${{ secrets.CALCONE_KEY_PASSWORD }}
+        run: |
+          echo "$CALCONE_KEYSTORE_BASE64" | base64 --decode > android/calcone-upload-key.jks
+          cat > android/key.properties <<EOF
+          storePassword=$CALCONE_KEYSTORE_PASSWORD
+          keyPassword=$CALCONE_KEY_PASSWORD
+          keyAlias=$CALCONE_KEY_ALIAS
+          storeFile=calcone-upload-key.jks
+          EOF
+
+      - name: Build release AAB (Play)
+        run: flutter build appbundle --release
+
+      - name: Build release APK (phone test)
         run: flutter build apk --release
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: calcone-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

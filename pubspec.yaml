@@ -1,7 +1,7 @@
 name: calcone
-description: "CalcOne — Simple outside. Genius inside. An all-in-one smart calculator."
+description: "Calcone — Simple outside. Genius inside. An all-in-one smart calculator."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

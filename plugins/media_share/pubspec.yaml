@@ -15,5 +15,5 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.example.media_share
+        package: app.calcone.media_share
         pluginClass: MediaSharePlugin

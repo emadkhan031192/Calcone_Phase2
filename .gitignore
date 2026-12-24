@@ -23,3 +23,8 @@ coverage/
 
 *.lock
 !pubspec.lock
+
+# Signing secrets — never commit
+android/key.properties
+**/*.keystore
+**/*.jks

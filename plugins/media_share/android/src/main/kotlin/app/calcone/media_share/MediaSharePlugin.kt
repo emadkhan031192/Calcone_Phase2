@@ -1,4 +1,4 @@
-package com.example.media_share
+package app.calcone.media_share
 
 import android.content.ContentValues
 import android.content.Context
